@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu Ponto</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#eef2f5;color:#14222e}
+nav{position:sticky;top:0;display:flex;background:#0b5563}
+nav button{flex:1;background:none;border:0;border-bottom:4px solid transparent;color:#fff;padding:14px 4px;font-size:15px;border-radius:0;margin:0}
+nav button.on{border-color:#ffd166}
+main{max-width:640px;margin:auto;padding:12px 16px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;margin-top:10px}
+input,select{width:100%;padding:10px;font-size:16px;border:1px solid #bcc7d0;border-radius:8px}
+button{padding:12px;font-size:16px;border:0;border-radius:8px;background:#0b5563;color:#fff;width:100%;margin-top:10px}
+button.sec{background:#dde5ea;color:#14222e}
+#bater{font-size:22px;padding:28px}
+#relogio{font-size:48px;text-align:center;font-variant-numeric:tabular-nums}
+.c{text-align:center}
+.linha{display:flex;gap:8px;align-items:center}
+.dias{display:flex;gap:4px;flex-wrap:wrap}.dias label{margin:4px}.dias input{width:auto}
+#prev{width:90px;height:120px;object-fit:cover;border:1px solid #bcc7d0;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{border:1px solid #889;padding:3px;text-align:center}
+.rolar{overflow-x:auto}
+section{display:none}section.on{display:block}
+.cab{display:flex;gap:10px;font-size:12px;margin-bottom:8px}
+.cab img{width:75px;height:100px;object-fit:cover}
+.cab div{flex:1}
+h2{font-size:16px;text-align:center;margin:4px 0 8px}
+.ass{display:flex;gap:30px;margin-top:40px;font-size:12px;text-align:center}
+.ass div{flex:1;border-top:1px solid #000;padding-top:4px}
+@media print{
+ @page{size:A4;margin:10mm}
+ body{background:#fff}
+ nav,.np,section{display:none!important}
+ #folha{display:block!important}
+ main{max-width:none;padding:0}
+ .card{padding:0;margin:0}
+ .rolar{overflow:visible}
+ table{font-size:10px}td,th{padding:2px}
+ tr,.ass{break-inside:avoid}
+ .anexo{break-before:page}
+}
+</style>
+</head>
+<body>
+<nav>
+ <button data-s="ponto" class="on">Ponto</button>
+ <button data-s="folha">Folha / PDF</button>
+ <button data-s="cad">Cadastro</button>
+</nav>
+<main>
+
+<section id="ponto" class="on">
+ <div class="card">
+  <div class="c" id="quem"></div>
+  <div id="relogio"></div>
+  <button id="bater">Registrar</button>
+  <p class="c" id="msg" role="status"></p>
+ </div>
+ <div class="card"><b>Jornada atual</b><div id="hoje"></div></div>
+ <div class="card">
+  <details><summary>Esqueci de bater / corrigir</summary>
+   <label>Data e hora<input type="datetime-local" id="mData"></label>
+   <label>Justificativa<input id="mMotivo"></label>
+   <button id="mAdd">Incluir marcação manual</button>
+   <label>Anular uma marcação<select id="mSel"></select></label>
+   <button class="sec" id="mDel">Anular (usa a justificativa)</button>
+  </details>
+ </div>
+</section>
+
+<section id="folha">
+ <div class="card np">
+  <div class="linha"><button class="sec" id="ant">◀</button><b id="periodo" class="c" style="flex:2"></b><button class="sec" id="prox">▶</button></div>
+  <button id="imprimir">Imprimir / Salvar em PDF</button>
+ </div>
+ <div class="card" id="relatorio"></div>
+</section>
+
+<section id="cad">
+ <form class="card" id="form">
+  <label>Nome completo<input name="nome" required></label>
+  <label>Empresa<input name="empresa" required></label>
+  <label>CNES<input name="cnes" inputmode="numeric"></label>
+  <label>Número de registro (matrícula)<input name="registro"></label>
+  <label>PIS<input name="pis" inputmode="numeric"></label>
+  <label>Função<input name="funcao"></label>
+  <label>Local de trabalho<input name="local"></label>
+  <label>Data de admissão<input type="date" name="admissao"></label>
+  <label>Foto<input type="file" id="foto" accept="image/*"></label>
+  <img id="prev" alt="Foto do funcionário">
+  <label>Entrada prevista<input type="time" name="entrada" value="08:00" required></label>
+  <label>Saída prevista<input type="time" name="saida" value="17:00" required></label>
+  <label>Escala<select name="escala"><option value="semana">Dias da semana</option><option value="12x36">12x36</option></select></label>
+  <div class="dias" id="dias"></div>
+  <label>Um dia de plantão (só para 12x36)<input type="date" name="base"></label>
+  <label>Hora extra (mínimo de 15 min após a saída)<select name="modo">
+   <option value="tudo">Contar tudo desde a saída prevista</option>
+   <option value="excedente">Contar só o que passar de 15 min</option>
+  </select></label>
+  <button>Salvar cadastro</button>
+ </form>
+ <div class="card">
+  <button id="digital">Cadastrar minha digital</button>
+  <p id="dmsg" role="status"></p>
+ </div>
+ <div class="card">
+  <b>Cópia de segurança</b>
+  <p>Os dados ficam só neste aparelho. Baixe uma cópia todo mês.</p>
+  <button class="sec" id="exp">Baixar cópia</button>
+  <label>Restaurar cópia<input type="file" id="imp" accept=".json"></label>
+ </div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const CHAVE='meuponto1';
+const NOMES=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const ROT=['Entrada','Saída','Entrada','Saída'];
+let db={cad:{dias:[1,2,3,4,5]},pontos:[],cred:null};
+try{db=Object.assign(db,JSON.parse(localStorage.getItem(CHAVE)||'{}'))}catch(e){}
+function salvar(){try{localStorage.setItem(CHAVE,JSON.stringify(db));return true}catch(e){alert('Não foi possível salvar neste navegador. Não use modo anônimo.');return false}}
+
+const p2=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const hora=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const br=s=>s?s.split('-').reverse().join('/'):'';
+const dur=m=>p2(Math.floor(m/60))+':'+p2(m%60);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ativos=()=>db.pontos.filter(p=>!p.anulado).sort((a,b)=>a.t-b.t);
+const doDia=j=>ativos().filter(p=>p.j===j);
+
+// Plantão noturno: a marcação fica no dia em que a jornada começou
+function jornada(t){
+ const ant=ativos().filter(p=>p.t<=t).pop();
+ if(ant){const g=doDia(ant.j);if(g.length<4&&t-g[0].t<20*36e5)return ant.j}
+ return iso(new Date(t));
+}
+function diaDeTrabalho(j){
+ const c=db.cad,d=new Date(j+'T12:00');
+ if(c.escala==='12x36'&&c.base)return Math.abs(Math.round((d-new Date(c.base+'T12:00'))/864e5))%2===0;
+ return (c.dias||[]).includes(d.getDay());
+}
+function calcular(j){
+ const c=db.cad,g=doDia(j),min=t=>Math.floor(t/6e4);
+ let trab=0,depois=0,lim=0;
+ if(diaDeTrabalho(j)){
+  const s=new Date(j+'T'+(c.saida||'17:00'));
+  if((c.saida||'17:00')<=(c.entrada||'08:00'))s.setDate(s.getDate()+1);
+  lim=min(s.getTime());
+ }
+ for(let i=0;i+1<g.length;i+=2){
+  const a=min(g[i].t),b=min(g[i+1].t);
+  trab+=b-a;depois+=Math.max(0,b-Math.max(a,lim));
+ }
+ const extra=depois>=15?(c.modo==='excedente'&&lim?depois-15:depois):0;
+ return{g,trab,extra,incompleto:g.length%2===1};
+}
+
+// ---------- digital (WebAuthn) ----------
+const aleatorio=n=>crypto.getRandomValues(new Uint8Array(n));
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function cadastrarDigital(){
+ if(!window.PublicKeyCredential)throw new Error('Este navegador não permite usar a digital. Abra o app por um endereço https no Chrome ou Safari.');
+ if(db.cred)await autenticar();
+ const cred=await navigator.credentials.create({publicKey:{
+  challenge:aleatorio(32),rp:{name:'Meu Ponto'},
+  user:{id:aleatorio(16),name:db.cad.nome||'funcionario',displayName:db.cad.nome||'Funcionário'},
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+  authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
+ db.cred=b64(cred.rawId);salvar();
+}
+async function autenticar(){
+ if(!db.cred)throw new Error('Cadastre sua digital na aba Cadastro.');
+ await navigator.credentials.get({publicKey:{challenge:aleatorio(32),
+  allowCredentials:[{type:'public-key',id:deB64(db.cred)}],userVerification:'required',timeout:60000}});
+}
+const localizar=()=>new Promise((ok,erro)=>{
+ if(!navigator.geolocation)return erro(new Error('Aparelho sem localização.'));
+ navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>erro(new Error('Ative a localização e permita o acesso. Nada foi registrado.')),{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+});
+
+$('bater').onclick=async()=>{
+ const b=$('bater'),m=$('msg');b.disabled=true;
+ try{
+  m.textContent='Confirme sua digital…';await autenticar();
+  const t=Date.now();
+  const ult=ativos().pop();
+  if(ult&&t-ult.t<60000)throw new Error('Você registrou há menos de 1 minuto.');
+  m.textContent='Obtendo localização…';const g=await localizar();
+  db.pontos.push({id:t,t,j:jornada(t),lat:g.latitude,lon:g.longitude,acc:Math.round(g.accuracy)});
+  if(salvar())m.textContent='✅ Registrado às '+hora(t);
+ }catch(e){m.textContent=e.name==='NotAllowedError'?'Digital não confirmada. Nada foi registrado.':e.message}
+ b.disabled=false;tela();
+};
+$('mAdd').onclick=async()=>{
+ const t=new Date($('mData').value).getTime(),motivo=$('mMotivo').value.trim();
+ if(!t||!motivo)return alert('Informe data, hora e justificativa.');
+ if(t>Date.now())return alert('Não é possível registrar no futuro.');
+ try{await autenticar()}catch(e){return alert(e.message)}
+ db.pontos.push({id:Date.now(),t,j:jornada(t),manual:true,motivo});salvar();
+ $('mData').value=$('mMotivo').value='';tela();
+};
+$('mDel').onclick=async()=>{
+ const p=db.pontos.find(x=>x.id==$('mSel').value),motivo=$('mMotivo').value.trim();
+ if(!p||!motivo)return alert('Escolha a marcação e escreva a justificativa.');
+ try{await autenticar()}catch(e){return alert(e.message)}
+ p.anulado=motivo;salvar();$('mMotivo').value='';tela();
+};
+
+// ---------- folha 11 a 10 ----------
+let ref=new Date();
+ref=new Date(ref.getFullYear(),ref.getMonth()-(ref.getDate()<11?1:0),11);
+$('ant').onclick=()=>{ref.setMonth(ref.getMonth()-1);tela()};
+$('prox').onclick=()=>{ref.setMonth(ref.getMonth()+1);tela()};
+$('imprimir').onclick=()=>window.print();
+
+function folha(){
+ const c=db.cad,fim=new Date(ref.getFullYear(),ref.getMonth()+1,10);
+ const per=br(iso(ref))+' a '+br(iso(fim));$('periodo').textContent=per;
+ let linhas='',locais='',obs='',tt=0,te=0;
+ for(const d=new Date(ref);d<=fim;d.setDate(d.getDate()+1)){
+  const j=iso(d),r=calcular(j);tt+=r.trab;te+=r.extra;
+  const cel=i=>r.g[i]?hora(r.g[i].t)+(r.g[i].manual?'*':''):'';
+  linhas+=`<tr><td>${br(j).slice(0,5)}</td><td>${NOMES[d.getDay()]}</td><td>${cel(0)}</td><td>${cel(1)}</td><td>${cel(2)}</td><td>${cel(3)}</td><td>${r.trab?dur(r.trab):(!r.g.length&&!diaDeTrabalho(j)?'Folga':'')}${r.incompleto?' (incompleto)':''}</td><td>${r.extra?dur(r.extra):''}</td></tr>`;
+  r.g.forEach((p,i)=>{
+   locais+=`<tr><td>${br(iso(new Date(p.t)))} ${hora(p.t)}</td><td>${i%2?'Saída':'Entrada'}</td><td>${p.manual?'Manual, sem localização':`<a href="https://maps.google.com/?q=${+p.lat},${+p.lon}">${(+p.lat).toFixed(6)}, ${(+p.lon).toFixed(6)}</a> (±${+p.acc} m)`}</td></tr>`;
+   if(p.manual)obs+=`<li>* ${br(iso(new Date(p.t)))} ${hora(p.t)}: inclusão manual. ${esc(p.motivo)}</li>`;
+   if(i>3)obs+=`<li>Marcação adicional em ${br(j)}: ${hora(p.t)}</li>`;
+  });
+  db.pontos.filter(p=>p.anulado&&p.j===j).forEach(p=>obs+=`<li>Anulada ${br(iso(new Date(p.t)))} ${hora(p.t)}: ${esc(p.anulado)}</li>`);
+ }
+ const ass='<div class="ass"><div>Assinatura do funcionário</div><div>Assinatura da chefia</div></div>';
+ const cab=`<div class="cab">${c.foto?`<img src="${esc(c.foto)}" alt="Foto">`:''}<div>
+  <b>${esc(c.nome)}</b><br>Empresa: ${esc(c.empresa)}<br>CNES: ${esc(c.cnes)} · Registro: ${esc(c.registro)}<br>PIS: ${esc(c.pis)}<br>
+  Função: ${esc(c.funcao)}<br>Local de trabalho: ${esc(c.local)}<br>Admissão: ${br(c.admissao)}<br>Horário previsto: ${esc(c.entrada)} às ${esc(c.saida)} ${c.escala==='12x36'?'(12x36)':''}</div></div>`;
+ $('relatorio').innerHTML=`<h2>Folha de Ponto — ${per}</h2>${cab}<div class="rolar"><table>
+  <tr><th>Data</th><th>Dia</th><th>Entrada</th><th>Saída</th><th>Entrada</th><th>Saída</th><th>Trabalhado</th><th>Extra</th></tr>${linhas}
+  <tr><th colspan="6">Totais</th><th>${dur(tt)}</th><th>${dur(te)}</th></tr></table></div>
+  ${obs?`<ul style="font-size:11px">${obs}</ul>`:''}${ass}
+  <div class="anexo"><h2>Anexo — localização das marcações</h2><p style="font-size:12px">${esc(c.nome)} · ${per}</p><div class="rolar"><table>
+  <tr><th>Data e hora</th><th>Tipo</th><th>Localização</th></tr>${locais}</table></div>${ass}</div>`;
+}
+
+function tela(){
+ $('quem').textContent=db.cad.nome||'Preencha a aba Cadastro';
+ const j=jornada(Date.now()),g=doDia(j);
+ $('bater').textContent='👆 Registrar '+(g.length%2?'Saída':'Entrada');
+ $('hoje').innerHTML=g.map((p,i)=>`<p>${ROT[i%4]}: <b>${hora(p.t)}</b> ${p.manual?'(manual)':'📍±'+(+p.acc)+' m'}</p>`).join('')||'<p>Sem marcações.</p>';
+ $('mSel').innerHTML=ativos().slice(-30).reverse().map(p=>`<option value="${+p.id}">${br(iso(new Date(p.t)))} ${hora(p.t)}</option>`).join('');
+ folha();
+}
+
+// ---------- cadastro ----------
+const form=$('form');
+$('dias').innerHTML=NOMES.map((n,i)=>`<label><input type="checkbox" value="${i}"> ${n}</label>`).join('');
+function preencher(){
+ for(const el of form.elements)if(el.name&&db.cad[el.name]!=null)el.value=db.cad[el.name];
+ $('dias').querySelectorAll('input').forEach(x=>x.checked=(db.cad.dias||[]).includes(+x.value));
+ $('prev').src=db.cad.foto||'';$('prev').hidden=!db.cad.foto;
+ $('dmsg').textContent=db.cred?'✅ Digital cadastrada.':'Digital ainda não cadastrada.';
+}
+form.onsubmit=e=>{
+ e.preventDefault();
+ Object.assign(db.cad,Object.fromEntries(new FormData(form)));
+ db.cad.dias=[...$('dias').querySelectorAll('input:checked')].map(x=>+x.value);
+ if(salvar())alert('Cadastro salvo.');tela();
+};
+$('foto').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const img=new Image();
+ img.onload=()=>{
+  const cv=document.createElement('canvas');cv.width=300;cv.height=400;
+  const k=Math.max(300/img.width,400/img.height);
+  cv.getContext('2d').drawImage(img,(300-img.width*k)/2,(400-img.height*k)/2,img.width*k,img.height*k);
+  db.cad.foto=cv.toDataURL('image/jpeg',.8);salvar();URL.revokeObjectURL(img.src);
+  $('prev').src=db.cad.foto;$('prev').hidden=false;tela();
+ };
+ img.src=URL.createObjectURL(f);
+};
+$('digital').onclick=async()=>{
+ try{await cadastrarDigital();$('dmsg').textContent='✅ Digital cadastrada.'}
+ catch(e){$('dmsg').textContent=e.name==='NotAllowedError'?'Cadastro da digital cancelado.':e.message}
+};
+$('exp').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
+ a.download='ponto-copia-'+iso(new Date())+'.json';a.click();
+};
+$('imp').onchange=async e=>{
+ try{
+  const n=JSON.parse(await e.target.files[0].text());
+  if(!n.cad||!Array.isArray(n.pontos))throw 0;
+  if(!confirm('Substituir os dados atuais pela cópia?'))return;
+  db={cad:n.cad,pontos:n.pontos,cred:db.cred};salvar();preencher();tela();
+ }catch(x){alert('Arquivo inválido.')}
+};
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));
+ b.classList.add('on');$(b.dataset.s).classList.add('on');tela();
+});
+setInterval(()=>$('relogio').textContent=new Date().toLocaleTimeString('pt-BR'),500);
+preencher();tela();
+</script>
+</body>
+</html>
